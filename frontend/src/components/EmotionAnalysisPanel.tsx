@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { EMOTION_COLOR_MAP } from '@/components/charts';
 import {
@@ -69,6 +69,9 @@ export const EmotionAnalysisPanel: React.FC<EmotionAnalysisPanelProps> = ({
   const [reviewError, setReviewError] = useState<ParsedApiError | null>(null);
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null);
   const [history, setHistory] = useState<EmotionReviewHistoryItem[]>(initialHistory ?? []);
+  const staleRetryRecordIdRef = useRef<string | null>(null);
+  const onRetryRef = useRef(onRetry);
+  onRetryRef.current = onRetry;
 
   useEffect(() => {
     setReviewError(null);
@@ -84,8 +87,16 @@ export const EmotionAnalysisPanel: React.FC<EmotionAnalysisPanelProps> = ({
         .then((resp) => {
           setHistory(resp.history);
         })
-        .catch(() => {
-          // Non-fatal: panel still works with summary review fields
+        .catch((err) => {
+          const parsed = parseApiError(err);
+          if (
+            (parsed.status === 422 || parsed.status === 404) &&
+            onRetryRef.current &&
+            staleRetryRecordIdRef.current !== affectResult.record_id
+          ) {
+            staleRetryRecordIdRef.current = affectResult.record_id;
+            onRetryRef.current();
+          }
         });
     }
   }, [affectResult?.record_id, initialHistory]);
@@ -248,7 +259,7 @@ export const EmotionAnalysisPanel: React.FC<EmotionAnalysisPanelProps> = ({
           </p>
         )}
 
-        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+        <div className="grid grid-cols-1 min-[340px]:grid-cols-3 gap-2 text-center text-[11px]">
           {(['positive', 'neutral', 'negative'] as const).map((lbl) => (
             <div
               key={lbl}

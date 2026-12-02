@@ -5,12 +5,16 @@ import type {
   EmotionAnalyzeResponse,
   EmotionReviewRequest,
   EmotionReviewResponse,
+  EmotionTransformRequest,
+  EmotionTransformResponse,
   EvaluateRequest,
   EvaluateResponse,
   HealthResponse,
   HumanEmotionEvaluationSummary,
   SemanticMapQueryParams,
   SemanticMapResponse,
+  SentenceCompareRequest,
+  SentenceCompareResponse,
   SteerRequest,
   SteerResponse,
 } from '@/types/api';
@@ -89,6 +93,26 @@ export async function fetchEmotionVerification(
 export async function fetchEmotionEvaluationSummary(): Promise<HumanEmotionEvaluationSummary> {
   const { data } = await apiClient.get<HumanEmotionEvaluationSummary>(
     `${API_V1_PREFIX}/emotions/evaluation-summary`
+  );
+  return data;
+}
+
+export async function transformSentenceEmotion(
+  payload: EmotionTransformRequest
+): Promise<EmotionTransformResponse> {
+  const { data } = await apiClient.post<EmotionTransformResponse>(
+    `${API_V1_PREFIX}/emotions/transform`,
+    payload
+  );
+  return data;
+}
+
+export async function compareSentences(
+  payload: SentenceCompareRequest
+): Promise<SentenceCompareResponse> {
+  const { data } = await apiClient.post<SentenceCompareResponse>(
+    `${API_V1_PREFIX}/compare`,
+    payload
   );
   return data;
 }

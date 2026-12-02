@@ -1,5 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { Compass, Focus, Globe, Network, Orbit, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Compass,
+  Focus,
+  Globe,
+  Hand,
+  Lock,
+  Network,
+  Orbit,
+  RotateCcw,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import type { Data, Layout, PlotMouseEvent } from 'plotly.js';
 import { PlotlyChart } from '@/components/charts/PlotlyChart';
 import { EmptyState } from '@/components/ui';
@@ -22,6 +34,7 @@ import {
   hasMultipleEmotions,
 } from '@/utils/emotionDistribution';
 import { formatNumber, formatSigned } from '@/utils/format';
+import { isWebGLAvailable } from '@/utils/webgl';
 
 export { EMOTION_COLOR_MAP };
 
@@ -286,12 +299,22 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
   emotionView: controlledEmotionView,
   onEmotionViewChange,
   title,
-  heightClassName = 'h-[460px]',
+  heightClassName = 'h-[320px] sm:h-[420px] lg:h-[460px]',
   emptyTitle = 'No Semantic Points to Display',
   emptyDescription = 'No coordinates match the current view or filter criteria.',
   onResetView,
 }) => {
-  const is3D = mode === '3d';
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(true);
+  const [touchScrollLocked, setTouchScrollLocked] = useState<boolean>(false);
+
+  useEffect(() => {
+    setWebglAvailable(isWebGLAvailable());
+  }, []);
+
+  const requested3D = mode === '3d';
+  const is3D = requested3D && webglAvailable;
+  const webglFallbackActive = requested3D && !webglAvailable;
+
   const [focusActiveVector, setFocusActiveVector] = useState<boolean>(false);
   const [viewResetCount, setViewResetCount] = useState<number>(0);
   const [showHighlightedLinks, setShowHighlightedLinks] = useState<boolean>(true);
@@ -441,7 +464,7 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
           });
         } else {
           result.push({
-            type: points.length > 500 ? 'scattergl' : 'scatter',
+            type: points.length > 500 && webglAvailable ? 'scattergl' : 'scatter',
             mode: 'markers',
             name: 'Subdued Corpus Context',
             x: normPts.map((c) => c.x),
@@ -906,7 +929,7 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
           });
         } else {
           result.push({
-            type: points.length > 500 ? 'scattergl' : 'scatter',
+            type: points.length > 500 && webglAvailable ? 'scattergl' : 'scatter',
             mode: 'markers',
             name: label,
             x: groupPoints.map((p) => p.coordinates.x),
@@ -1686,11 +1709,11 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
                 )}
               </button>
 
-              <div className="inline-flex rounded-lg border border-border bg-background-surface p-0.5">
+              <div className="inline-flex flex-wrap max-w-full rounded-lg border border-border bg-background-surface p-0.5">
                 <button
                   type="button"
                   onClick={() => setRelationshipLayout('umap')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     effectiveLayout === 'umap'
                       ? 'bg-brand-navy text-white'
                       : 'text-text-secondary hover:text-brand-navy'
@@ -1702,7 +1725,7 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
                 <button
                   type="button"
                   onClick={() => setRelationshipLayout('radial')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     effectiveLayout === 'radial'
                       ? 'bg-brand-teal text-white'
                       : 'text-text-secondary hover:text-brand-navy'
@@ -1718,7 +1741,7 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
             <button
               type="button"
               onClick={() => setFocusActiveVector((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 focusActiveVector
                   ? 'border-brand-navy bg-brand-navy text-white'
                   : 'border-border bg-background-surface text-text-secondary hover:border-brand-slate/60 hover:text-brand-navy'
@@ -1741,22 +1764,45 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
             type="button"
             onClick={handleResetView}
             title="Reset zoom, pan, and camera orientation"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-brand-slate/60 hover:text-brand-navy transition-colors"
+            className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-brand-slate/60 hover:text-brand-navy transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset View</span>
           </button>
+          <button
+            type="button"
+            aria-pressed={touchScrollLocked}
+            onClick={() => setTouchScrollLocked((prev) => !prev)}
+            title="Toggle between interactive pan/orbit on the plot and safe vertical page scrolling on touch devices"
+            className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              touchScrollLocked
+                ? 'border-brand-teal bg-teal-50 text-brand-teal'
+                : 'border-border bg-background-surface text-text-secondary hover:border-brand-slate/60 hover:text-brand-navy'
+            }`}
+          >
+            {touchScrollLocked ? (
+              <>
+                <Lock className="w-3 h-3" />
+                <span>Touch: Page Scroll</span>
+              </>
+            ) : (
+              <>
+                <Hand className="w-3 h-3" />
+                <span>Touch: Pan/Orbit</span>
+              </>
+            )}
+          </button>
           <div
             role="group"
             aria-label="Graph Visualization Mode"
-            className="inline-flex rounded-lg border border-border bg-background-surface p-0.5"
+            className="inline-flex flex-wrap max-w-full rounded-lg border border-border bg-background-surface p-0.5"
             title="Switch between AI Model Predictions (immutable baseline) and Human-Confirmed Results"
           >
             <button
               type="button"
               aria-pressed={colorBy === 'emotion' && graphEmotionView === 'model'}
               onClick={() => setGraphEmotionView('model')}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                 colorBy === 'emotion' && graphEmotionView === 'model'
                   ? 'bg-brand-navy text-white'
                   : 'text-text-secondary hover:text-brand-navy'
@@ -1768,7 +1814,7 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
               type="button"
               aria-pressed={colorBy === 'emotion' && graphEmotionView === 'human'}
               onClick={() => setGraphEmotionView('human')}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                 colorBy === 'emotion' && graphEmotionView === 'human'
                   ? 'bg-brand-teal text-white'
                   : 'text-text-secondary hover:text-brand-navy'
@@ -1780,6 +1826,19 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
         </div>
       </div>
 
+      {webglFallbackActive && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-[11px] text-amber-950 flex items-start gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <span>
+            <strong>WebGL Fallback Active:</strong> 3D WebGL context is unavailable on this browser
+            or device; automatically rendering interactive 2D UMAP projection with full coordinates.
+          </span>
+        </div>
+      )}
+
       {effectiveLayout === 'radial' && (
         <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-[11px] text-teal-950 flex flex-wrap items-center justify-between gap-2">
           <span>
@@ -1790,11 +1849,12 @@ export const SemanticSpacePlot: React.FC<SemanticSpacePlotProps> = ({
       )}
 
       <PlotlyChart
-        plotKey={`${mode}:${viewResetCount}`}
+        plotKey={`${mode}:${webglAvailable ? 'gl' : '2d'}:${viewResetCount}`}
         data={traces}
         layout={layout}
         onClick={onSelectCorpusPoint ? handleClick : undefined}
         heightClassName={heightClassName}
+        touchScrollSafe={touchScrollLocked}
       />
       <div className="border-t border-border-subtle bg-background/70 px-4 py-2.5 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-[11px] text-text-muted">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

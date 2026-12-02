@@ -11,7 +11,7 @@ from sklearn.manifold import trustworthiness as sklearn_trustworthiness
 from sklearn.metrics import pairwise_distances
 import umap
 
-from app.core.exceptions import EngineNotReadyError
+from app.core.exceptions import EngineNotReadyError, InvalidInputError
 from app.core.logging import get_logger
 from app.models.schemas import (
     ClusterSummary,
@@ -504,12 +504,19 @@ class SemanticMapService:
 
     def transform_batch(self, embeddings: np.ndarray) -> list[Coordinate3D]:
         """Project one or more 384D vectors through the fitted UMAP model."""
-        if self._umap_model is None:
+        if self._umap_model is None or self.corpus_embeddings is None:
             raise EngineNotReadyError("UMAP projection model is not fitted.")
 
         arr = np.asarray(embeddings, dtype=np.float32)
         if arr.ndim == 1:
             arr = arr.reshape(1, -1)
+        expected_dim = int(self.corpus_embeddings.shape[1])
+        if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] != expected_dim:
+            raise InvalidInputError(
+                f"Expected non-empty (*, {expected_dim}) array for UMAP transform; got {arr.shape}."
+            )
+        if not np.all(np.isfinite(arr)):
+            raise InvalidInputError("Embedding array contains non-finite values.")
 
         with self._transform_lock:
             projected = np.asarray(self._umap_model.transform(arr), dtype=np.float32)

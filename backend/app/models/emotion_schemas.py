@@ -401,6 +401,98 @@ class HumanEmotionEvaluationSummary(BaseModel):
     dominant_top1_agreement: Optional[float] = None
     multilabel_target_coverage: Optional[float] = None
     mean_soft_distribution_overlap: Optional[float] = None
+    sentiment_evaluated_count: int = 0
+    sentiment_accuracy: Optional[float] = None
     methodology: str
     limitations: str
     records: list[HumanEmotionEvaluationRecord] = Field(default_factory=list)
+
+
+class TargetTransformEmotion(str, Enum):
+    """Supported target emotions for controlled emotion sentence rewriting."""
+
+    excited = "excited"
+    joy = "joy"
+    sadness = "sadness"
+    anger = "anger"
+    fear = "fear"
+    surprise = "surprise"
+    disgust = "disgust"
+    love = "love"
+    neutral = "neutral"
+
+
+class TransformVerificationStatus(str, Enum):
+    """Honest meaning-preservation & classifier-verification status."""
+
+    verified = "verified"
+    flagged = "flagged"
+    rejected = "rejected"
+
+
+class EmotionTransformRequest(BaseModel):
+    """Request payload for POST /api/v1/emotions/transform."""
+
+    text: str = Field(..., min_length=1, max_length=1000)
+    target_emotion: TargetTransformEmotion
+    min_semantic_similarity: float = Field(default=0.55, ge=0.0, le=0.99)
+
+    @field_validator("text")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Input text must contain non-whitespace characters.")
+        return cleaned
+
+    @field_validator("target_emotion", mode="before")
+    @classmethod
+    def normalize_target_aliases(cls, value: object) -> object:
+        if isinstance(value, str):
+            norm = value.strip().lower()
+            alias_map = {
+                "sad": "sadness",
+                "angry": "anger",
+                "frustrated": "anger",
+                "anxious": "fear",
+                "scared": "fear",
+                "happy": "joy",
+                "excitement": "excited",
+            }
+            return alias_map.get(norm, norm)
+        return value
+
+
+class EmotionTransformPreservation(BaseModel):
+    """Meaning preservation audit between original and transformed sentence."""
+
+    semantic_similarity_384d: float = Field(..., ge=-1.0, le=1.0)
+    negation_preserved: bool
+    entity_retention: float = Field(..., ge=0.0, le=1.0)
+    content_word_retention: float = Field(..., ge=0.0, le=1.0)
+    unsupported_entities_added: list[str] = Field(default_factory=list)
+    meaning_preserved: bool
+    warnings: list[str] = Field(default_factory=list)
+
+
+class EmotionTransformResponse(BaseModel):
+    """Verified sentence emotion transformation result alongside genuine classifier & embedding metrics."""
+
+    original_text: str
+    transformed_text: str
+    target_emotion: TargetTransformEmotion
+    verification_status: TransformVerificationStatus
+    is_uncertain: bool
+    uncertainty_reason: Optional[str] = None
+    target_emotion_achieved: bool
+    target_emotion_score: float = Field(..., ge=0.0, le=1.0)
+    engine_mode: str
+    external_llm_configured: bool = False
+    original_sentiment: SentimentPrediction
+    original_emotion: EmotionPrediction
+    transformed_sentiment: SentimentPrediction
+    transformed_emotion: EmotionPrediction
+    original_coordinates: Coordinate3D
+    transformed_coordinates: Coordinate3D
+    preservation: EmotionTransformPreservation
+    candidates_evaluated: int = 0

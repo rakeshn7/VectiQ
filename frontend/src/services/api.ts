@@ -125,8 +125,8 @@ export function parseApiError(error: unknown): ParsedApiError {
       status: null,
       code: isTimeout ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
       message: isTimeout
-        ? 'Backend request timed out while waiting for inference.'
-        : `Cannot reach backend server at ${API_BASE_URL}. Ensure FastAPI is running.`,
+        ? 'The analysis service took too long to respond. Your input is preserved—please try again.'
+        : 'The analysis service is currently unreachable. Your input is preserved—please check your connection and try again.',
       details: [],
       isNetworkError: true,
       isNotImplemented: false,
@@ -175,7 +175,7 @@ export function parseApiError(error: unknown): ParsedApiError {
       code: status === 404 ? 'ENDPOINT_NOT_FOUND' : `HTTP_${status}`,
       message:
         status === 404
-          ? 'Endpoint not implemented on the connected backend yet.'
+          ? 'The requested analysis feature is currently unavailable.'
           : fastApiDetail,
       details: [],
       isNetworkError: false,

@@ -10,6 +10,8 @@ from app.models.emotion_schemas import (
     EmotionAnalyzeResponse,
     EmotionReviewRequest,
     EmotionReviewResponse,
+    EmotionTransformRequest,
+    EmotionTransformResponse,
     EnrichedNeighborItem,
     HumanEmotionEvaluationSummary,
 )
@@ -179,6 +181,25 @@ def get_emotion_evaluation_summary(
     return container.emotion_review_store.compute_evaluation_summary()
 
 
+@router.post(
+    "/transform",
+    response_model=EmotionTransformResponse,
+    responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+    summary="Transform Sentence Emotion with Preservation Verification",
+)
+def transform_sentence_emotion(
+    payload: EmotionTransformRequest,
+    container: ServiceContainer = Depends(get_ready_container),
+) -> EmotionTransformResponse:
+    """Rewrite a sentence to express a target emotion while preserving meaning and verifying affect via ML models."""
+    _ensure_affect_ready(container)
+    return container.emotion_transform_service.transform(
+        text=payload.text,
+        target_emotion=payload.target_emotion,
+        min_semantic_similarity=payload.min_semantic_similarity,
+    )
+
+
 @router.get(
     "/reviews/{record_id}",
     response_model=EmotionReviewResponse,
@@ -191,4 +212,26 @@ def get_emotion_verification(
 ) -> EmotionReviewResponse:
     """Return preserved original prediction, human distribution overlay, and timestamped correction log."""
     _ensure_affect_ready(container)
-    return container.emotion_review_store.get_review(record_id)
+    try:
+        return container.emotion_review_store.get_review(record_id)
+    except InvalidInputError:
+        corpus_coords = container.semantic_map_service.corpus_coords_3d
+        if corpus_coords is None:
+            raise EngineNotReadyError("Corpus coordinates are not initialized.")
+        for idx, rec in enumerate(container.dataset_service.records):
+            if rec.id == record_id:
+                sent_pred, emo_pred = container.affect_analysis_service.analyze_text(rec.text)
+                coord = corpus_coords[idx]
+                container.emotion_review_store.create_or_get_record(
+                    record_id=rec.id,
+                    input_text=rec.text,
+                    sentiment=sent_pred,
+                    emotion=emo_pred,
+                    coordinates=Coordinate3D(
+                        x=round(float(coord[0]), 6),
+                        y=round(float(coord[1]), 6),
+                        z=round(float(coord[2]), 6),
+                    ),
+                )
+                return container.emotion_review_store.get_review(record_id)
+        raise

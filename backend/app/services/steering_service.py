@@ -114,7 +114,19 @@ class SteeringService:
                 details=[{"field": "strength", "issue": "out of range [-1.0, 1.0]", "value": strength}],
             )
 
-        base = safe_l2_normalize(original_embedding)
+        raw_arr = np.asarray(original_embedding, dtype=np.float32)
+        if not np.all(np.isfinite(raw_arr)):
+            raise InvalidInputError(
+                "Input embedding contains non-finite (NaN or Inf) values.",
+                details=[{"field": "original_embedding", "issue": "must be finite"}],
+            )
+        if float(np.linalg.norm(raw_arr)) <= NORM_EPSILON:
+            raise InvalidInputError(
+                "Input embedding cannot be a zero-norm vector.",
+                details=[{"field": "original_embedding", "issue": "zero norm vector"}],
+            )
+
+        base = safe_l2_normalize(raw_arr)
         if base.shape != (self.expected_dimension,):
             raise ValueError(
                 f"Expected {self.expected_dimension}D vector, got {base.shape}."

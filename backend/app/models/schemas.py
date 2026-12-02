@@ -513,3 +513,72 @@ class EvaluateResponse(BaseModel):
     base_concept_score: float
     steps: list[EvaluationStep]
     metrics_summary: EvaluationMetricsSummary
+
+
+class SentenceCompareRequest(BaseModel):
+    """Request payload for POST /api/v1/compare comparing 2 to 6 sentences."""
+
+    texts: list[str] = Field(..., min_length=2, max_length=6)
+    top_k_neighbors: int = Field(5, ge=1, le=20)
+    include_embeddings: bool = False
+
+    @field_validator("texts")
+    @classmethod
+    def validate_texts(cls, values: list[str]) -> list[str]:
+        cleaned_list: list[str] = []
+        for idx, raw in enumerate(values):
+            cleaned = raw.strip() if isinstance(raw, str) else ""
+            if not cleaned:
+                raise ValueError(f"Sentence #{idx + 1} must contain non-whitespace text.")
+            if len(cleaned) > 1000:
+                raise ValueError(f"Sentence #{idx + 1} cannot exceed 1000 characters.")
+            cleaned_list.append(cleaned)
+        return cleaned_list
+
+
+class ComparedSentenceSummary(BaseModel):
+    """Single sentence embedding, UMAP position, concept alignments, and affect summary."""
+
+    index: int
+    text: str
+    coordinates: Coordinate3D
+    embedding_norm: float
+    concept_scores: dict[ConceptEnum, float]
+    sentiment_label: str
+    sentiment_confidence: float
+    sentiment_is_uncertain: bool
+    emotion_label: str
+    emotion_raw_label: str
+    emotion_confidence: float
+    emotion_is_uncertain: bool
+    nearest_neighbors: list[NearestNeighborItem]
+    embedding: Optional[list[float]] = None
+
+
+class PairwiseComparisonDetail(BaseModel):
+    """Genuine 384D and UMAP geometric comparison between two compared inputs."""
+
+    index_a: int
+    index_b: int
+    cosine_similarity: float
+    cosine_distance: float
+    euclidean_distance_384d: float
+    angle_degrees: float
+    umap_distance_3d: float
+    relationship_label: Literal[
+        "identical",
+        "highly_similar",
+        "moderately_related",
+        "loosely_related",
+        "unrelated_or_divergent",
+    ]
+    shared_neighbor_ids: list[str]
+    shared_neighbor_count: int
+
+
+class SentenceCompareResponse(BaseModel):
+    """Response payload for POST /api/v1/compare."""
+
+    items: list[ComparedSentenceSummary]
+    pairwise: list[PairwiseComparisonDetail]
+    cosine_matrix: list[list[float]]

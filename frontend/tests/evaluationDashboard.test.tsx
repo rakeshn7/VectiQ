@@ -229,8 +229,6 @@ function makeStudioContext(overrides: Partial<StudioContextValue>): StudioContex
     lastEvaluateRequest: null,
     lastEvaluateResult: null,
     setActiveEvaluateRun: () => {},
-    experienceMode: 'simple',
-    setExperienceMode: () => {},
     guidedExperiment: null,
     startGuidedExperiment: () => ({
       active: true,
@@ -328,7 +326,8 @@ export function runFrontendEvaluationTests(): void {
     </MemoryRouter>
   );
   assert.ok(errHtml.includes('Evaluation engine not ready'));
-  assert.ok(errHtml.includes('ENGINE_NOT_READY'));
+  assert.ok(errHtml.includes('Could Not Complete Request') && errHtml.includes('Retry'));
+  assert.ok(!errHtml.includes('ENGINE_NOT_READY'));
 
   // 6. Unavailable metric handling when backend explicitly returns status=unavailable
   const unavailSample: EvaluateResponse = {

@@ -9,6 +9,7 @@ from app.services.affect_analysis_service import AffectAnalysisService
 from app.services.dataset_service import DatasetService
 from app.services.embedding_service import EmbeddingService
 from app.services.emotion_review_store import EmotionReviewStore
+from app.services.emotion_transform_service import EmotionTransformService
 from app.services.evaluation_service import EvaluationService
 from app.services.semantic_map_service import SemanticMapService
 from app.services.similarity_service import SimilarityService
@@ -57,6 +58,11 @@ class ServiceContainer:
         )
         self.emotion_review_store = EmotionReviewStore(
             db_path=settings.emotion_reviews_db_path
+        )
+        self.emotion_transform_service = EmotionTransformService(
+            embedding_service=self.embedding_service,
+            semantic_map_service=self.semantic_map_service,
+            affect_analysis_service=self.affect_analysis_service,
         )
         self.startup_error: Optional[str] = None
 

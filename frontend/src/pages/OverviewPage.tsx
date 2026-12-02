@@ -8,8 +8,6 @@ import {
   Database,
   GitCompareArrows,
   Layers,
-  RefreshCw,
-  Server,
   SlidersHorizontal,
   Sparkles,
   Workflow,
@@ -28,19 +26,12 @@ import {
   Reveal,
 } from '@/components/ui';
 import { useStudio } from '@/hooks/useStudio';
-import { API_BASE_URL } from '@/services';
-import { formatTimestamp } from '@/utils/format';
 
 export const OverviewPage: React.FC = () => {
   const {
-    connectionStatus,
-    health,
-    contractHealth,
-    healthError,
     config,
     configError,
     isRefreshingStatus,
-    lastCheckedAt,
     refreshBackendStatus,
   } = useStudio();
 
@@ -84,7 +75,7 @@ export const OverviewPage: React.FC = () => {
     {
       step: '02',
       title: 'Encode Meaning',
-      detail: 'FastAPI encodes the sentence into a unit-normalized 384D embedding vector.',
+      detail: 'Encodes the sentence into a unit-normalized 384D embedding vector.',
     },
     {
       step: '03',
@@ -123,13 +114,8 @@ export const OverviewPage: React.FC = () => {
                 </h2>
                 <p className="text-sm text-text-secondary leading-relaxed">
                   VectiQ lets you inspect how an AI language model organizes sentence meaning in
-                  high-dimensional space—and steer that meaning along clear conceptual axes. All
-                  384-dimensional vector algebra and UMAP projections execute directly on the
-                  FastAPI backend defined in{' '}
-                  <code className="font-mono text-xs text-brand-navy bg-background-secondary px-1.5 py-0.5 rounded">
-                    contracts/api-contract.md
-                  </code>
-                  .
+                  high-dimensional space—and steer that meaning along interpretable conceptual
+                  axes using normalized 384D geometry and fixed UMAP projections.
                 </p>
               </div>
 
@@ -204,188 +190,88 @@ export const OverviewPage: React.FC = () => {
         </div>
       </Reveal>
 
-      {/* Live Backend Health & Model Config */}
+      {/* Model & Projection Configuration */}
       <Reveal delayMs={90}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Backend Health Status */}
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Server className="w-4 h-4 text-brand-slate" />
-                  Backend Connection Status
-                </CardTitle>
-                <CardDescription>Live probe from GET /api/v1/health</CardDescription>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                loading={isRefreshingStatus}
-                onClick={() => void refreshBackendStatus()}
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-              >
-                Refresh
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isRefreshingStatus && !health && !healthError ? (
-                <LoadingState
-                  title="Checking backend status…"
-                  description={`Connecting to ${API_BASE_URL}`}
-                />
-              ) : healthError ? (
-                <ErrorAlert error={healthError} onRetry={() => void refreshBackendStatus()} />
-              ) : health ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge
-                      variant={
-                        connectionStatus === 'connected'
-                          ? 'emerald'
-                          : connectionStatus === 'partial'
-                          ? 'amber'
-                          : 'rose'
-                      }
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-brand-teal" />
+                Model &amp; Projection Configuration
+              </CardTitle>
+              <CardDescription>
+                Active embedding architecture, 3D UMAP manifold parameters, and steering bounds
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {isRefreshingStatus && !config && !configError ? (
+              <LoadingState
+                title="Loading studio parameters…"
+                description="Preparing model configuration and steering axes."
+              />
+            ) : config ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                    <div className="text-text-muted">Embedding Model</div>
+                    <div
+                      className="font-mono font-medium text-brand-navy mt-1 truncate"
+                      title={config.model.name}
                     >
-                      status: {health.status}
-                    </Badge>
-                    <span className="text-[11px] font-mono text-text-muted">
-                      Checked: {formatTimestamp(lastCheckedAt)}
-                    </span>
+                      {config.model.name}
+                    </div>
                   </div>
-
-                  {contractHealth ? (
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                        <div className="text-text-muted">Model Loaded</div>
-                        <div className="font-mono font-medium text-brand-navy mt-1">
-                          {contractHealth.model_loaded ? 'Yes (Ready)' : 'No'}
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                        <div className="text-text-muted">UMAP Fitted</div>
-                        <div className="font-mono font-medium text-brand-navy mt-1">
-                          {contractHealth.umap_fitted ? 'Yes (Consistent)' : 'No'}
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                        <div className="text-text-muted">Corpus Size</div>
-                        <div className="font-mono font-medium text-brand-navy mt-1">
-                          {contractHealth.corpus_size} sentences
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                        <div className="text-text-muted">API Version</div>
-                        <div className="font-mono font-medium text-brand-navy mt-1">
-                          v{contractHealth.version}
-                        </div>
-                      </div>
+                  <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                    <div className="text-text-muted">Vector Dimensions</div>
+                    <div className="font-mono font-medium text-brand-navy mt-1">
+                      {config.model.dimensions}D ({config.model.normalized_embeddings ? 'L2-Norm' : 'Raw'})
                     </div>
-                  ) : (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-1.5">
-                      <div className="font-semibold">Backend Running in Initialization Stub Mode</div>
-                      <p className="text-amber-800 leading-relaxed">
-                        <code className="font-mono">/api/v1/health</code> responded with{' '}
-                        <code className="font-mono">status=&quot;{health.status}&quot;</code>
-                        {health.version ? ` (v${health.version})` : ''}. Full ML inference endpoints
-                        (<code className="font-mono">/config</code>,{' '}
-                        <code className="font-mono">/semantic-map</code>,{' '}
-                        <code className="font-mono">/steer</code>,{' '}
-                        <code className="font-mono">/evaluate</code>) are not yet exposed by the
-                        backend server.
-                      </p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                    <div className="text-text-muted">Projection Engine</div>
+                    <div className="font-mono font-medium text-brand-navy mt-1">
+                      {config.projection.method} ({config.projection.dimensions}D •{' '}
+                      {config.projection.metric})
                     </div>
-                  )}
+                  </div>
+                  <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                    <div className="text-text-muted">Steering Bounds</div>
+                    <div className="font-mono font-medium text-brand-navy mt-1">
+                      [{config.steering.min_strength}, +{config.steering.max_strength}] (step{' '}
+                      {config.steering.step})
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <EmptyState
-                  title="No Backend Status Available"
-                  description="Click Refresh to probe GET /api/v1/health."
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Backend Model & Projection Config */}
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-brand-teal" />
-                  Model &amp; Projection Configuration
-                </CardTitle>
-                <CardDescription>Live metadata from GET /api/v1/config</CardDescription>
               </div>
-            </CardHeader>
-            <CardContent>
-              {isRefreshingStatus && !config && !configError ? (
-                <LoadingState
-                  title="Loading backend configuration…"
-                  description="Fetching model parameters and steering concepts."
-                />
-              ) : config ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                      <div className="text-text-muted">Embedding Model</div>
-                      <div
-                        className="font-mono font-medium text-brand-navy mt-1 truncate"
-                        title={config.model.name}
-                      >
-                        {config.model.name}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                      <div className="text-text-muted">Vector Dimensions</div>
-                      <div className="font-mono font-medium text-brand-navy mt-1">
-                        {config.model.dimensions}D ({config.model.normalized_embeddings ? 'L2-Norm' : 'Raw'})
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                      <div className="text-text-muted">Projection Engine</div>
-                      <div className="font-mono font-medium text-brand-navy mt-1">
-                        {config.projection.method} ({config.projection.dimensions}D •{' '}
-                        {config.projection.metric})
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background/80 p-3.5">
-                      <div className="text-text-muted">Steering Bounds</div>
-                      <div className="font-mono font-medium text-brand-navy mt-1">
-                        [{config.steering.min_strength}, +{config.steering.max_strength}] (step{' '}
-                        {config.steering.step})
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : configError ? (
-                <ErrorAlert
-                  title="Configuration Endpoint Unavailable"
-                  error={configError}
-                  onRetry={() => void refreshBackendStatus()}
-                />
-              ) : (
-                <EmptyState
-                  icon={<Database className="w-5 h-5" />}
-                  title="Configuration Not Loaded"
-                  description="Waiting for GET /api/v1/config response."
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
+            ) : configError ? (
+              <ErrorAlert
+                title="Unable to Load Studio Parameters"
+                error={configError}
+                onRetry={() => void refreshBackendStatus()}
+              />
+            ) : (
+              <EmptyState
+                icon={<Database className="w-5 h-5" />}
+                title="Studio Parameters Pending"
+                description="Parameters will appear automatically once the analysis service finishes loading."
+              />
+            )}
+          </CardContent>
+        </Card>
       </Reveal>
 
-      {/* Available Semantic Concepts from Backend */}
+      {/* Available Semantic Concepts */}
       <Reveal delayMs={100}>
         <Card>
           <CardHeader>
             <div>
               <CardTitle>Available Semantic Concepts</CardTitle>
               <CardDescription>
-                Interpretable concept axes exposed by GET /api/v1/config for vector steering
+                Interpretable concept axes available for vector steering across workspaces
               </CardDescription>
             </div>
-            {config && <Badge variant="emerald">{config.steering.concepts.length} Active Concepts</Badge>}
+            {config && <Badge variant="cyan">{config.steering.concepts.length} Concept Axes</Badge>}
           </CardHeader>
           <CardContent>
             {config ? (
@@ -413,8 +299,8 @@ export const OverviewPage: React.FC = () => {
               </div>
             ) : (
               <EmptyState
-                title="Backend Concept Catalog Unavailable"
-                description="Available semantic concepts will populate automatically once GET /api/v1/config returns model configuration from the FastAPI backend."
+                title="Concept Catalog Loading"
+                description="Interpretable concept axes will populate here as soon as model configuration loads."
               />
             )}
           </CardContent>

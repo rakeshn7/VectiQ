@@ -21,7 +21,6 @@ import type {
 } from '@/types/api';
 
 export type ConnectionStatus = 'checking' | 'connected' | 'partial' | 'offline';
-export type ExperienceMode = 'simple' | 'research';
 
 export interface GuidedExperimentState {
   active: boolean;
@@ -33,22 +32,6 @@ export interface GuidedExperimentState {
 
 export const GUIDED_SAMPLE_SENTENCE =
   'The software engineering team shipped a clean, reliable release ahead of schedule.';
-
-const EXPERIENCE_MODE_STORAGE_KEY = 'vectiq_experience_mode';
-
-function readInitialExperienceMode(): ExperienceMode {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(EXPERIENCE_MODE_STORAGE_KEY);
-      if (saved === 'simple' || saved === 'research') {
-        return saved;
-      }
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-  return 'simple';
-}
 
 export interface StudioContextValue {
   connectionStatus: ConnectionStatus;
@@ -78,9 +61,6 @@ export interface StudioContextValue {
   lastEvaluateRequest: EvaluateRequest | null;
   lastEvaluateResult: EvaluateResponse | null;
   setActiveEvaluateRun: (request: EvaluateRequest, result: EvaluateResponse) => void;
-
-  experienceMode: ExperienceMode;
-  setExperienceMode: (mode: ExperienceMode) => void;
 
   guidedExperiment: GuidedExperimentState | null;
   startGuidedExperiment: () => GuidedExperimentState;
@@ -123,21 +103,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [lastEvaluateRequest, setLastEvaluateRequest] = useState<EvaluateRequest | null>(null);
   const [lastEvaluateResult, setLastEvaluateResult] = useState<EvaluateResponse | null>(null);
 
-  const [experienceMode, setExperienceModeState] = useState<ExperienceMode>(
-    readInitialExperienceMode
-  );
   const [guidedExperiment, setGuidedExperiment] = useState<GuidedExperimentState | null>(null);
-
-  const setExperienceMode = useCallback((mode: ExperienceMode) => {
-    setExperienceModeState(mode);
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(EXPERIENCE_MODE_STORAGE_KEY, mode);
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-  }, []);
 
   const startGuidedExperiment = useCallback((): GuidedExperimentState => {
     const initial: GuidedExperimentState = {
@@ -295,8 +261,6 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       lastEvaluateRequest,
       lastEvaluateResult,
       setActiveEvaluateRun,
-      experienceMode,
-      setExperienceMode,
       guidedExperiment,
       startGuidedExperiment,
       setGuidedExperimentStep,
@@ -326,8 +290,6 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       lastEvaluateRequest,
       lastEvaluateResult,
       setActiveEvaluateRun,
-      experienceMode,
-      setExperienceMode,
       guidedExperiment,
       startGuidedExperiment,
       setGuidedExperimentStep,

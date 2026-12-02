@@ -586,9 +586,15 @@ def run_benchmark() -> dict[str, Any]:
         "punctuation_mismatch_top1": {"id": nn_nopunct[0].id, "sim": nn_nopunct[0].cosine_similarity},
     }
 
-    nan_steered = ss.steer_embedding(
-        np.full(384, np.nan, dtype=np.float32), ConceptEnum.positive_sentiment, 0.5
-    )
+    try:
+        ss.steer_embedding(
+            np.full(384, np.nan, dtype=np.float32), ConceptEnum.positive_sentiment, 0.5
+        )
+        steer_nan_err = "did_not_raise"
+        steer_nan_rejected = False
+    except Exception as exc:
+        steer_nan_err = f"{type(exc).__name__}: {exc}"
+        steer_nan_rejected = True
     try:
         sms.transform_batch(np.full((1, 384), np.nan, dtype=np.float32))
         umap_nan_err = "did_not_raise"
@@ -602,7 +608,8 @@ def run_benchmark() -> dict[str, Any]:
         "small_sweep_lt3_rejected": _raises_validation(
             lambda: EvaluateRequest(text="hi", concept=ConceptEnum.positive_sentiment, strengths=[-0.5, 0.5])
         ),
-        "nan_input_vector_caught_by_steer_service": bool(np.all(np.isfinite(nan_steered))),
+        "nan_input_vector_rejected_by_steer_service": steer_nan_rejected,
+        "steer_nan_input_error": steer_nan_err,
         "umap_nan_input_error": umap_nan_err,
     }
 

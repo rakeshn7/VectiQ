@@ -503,6 +503,27 @@ class EmotionReviewStore:
             else None
         )
 
+        # Compute 3-class sentiment accuracy only where human sentiment is a direct polarity (positive/neutral/negative)
+        sent_eval_pairs = [
+            (r.model_predicted_sentiment, r.human_sentiment_label)
+            for r in eval_records
+            if r.model_predicted_sentiment is not None
+            and r.human_sentiment_label in (
+                HumanSentimentLabel.positive,
+                HumanSentimentLabel.neutral,
+                HumanSentimentLabel.negative,
+            )
+        ]
+        sent_eval_count = len(sent_eval_pairs)
+        sent_accuracy = (
+            round(
+                sum(1 for m_s, h_s in sent_eval_pairs if m_s.value == h_s.value) / sent_eval_count,
+                4,
+            )
+            if sent_eval_count > 0
+            else None
+        )
+
         return HumanEmotionEvaluationSummary(
             total_records=total_records,
             confirmed_ground_truth_count=confirmed_gt,
@@ -515,6 +536,8 @@ class EmotionReviewStore:
             dominant_top1_agreement=dominant_acc,
             multilabel_target_coverage=multilabel_cov,
             mean_soft_distribution_overlap=mean_overlap,
+            sentiment_evaluated_count=sent_eval_count,
+            sentiment_accuracy=sent_accuracy,
             methodology=(
                 "Evaluates unmodified transformer predictions against complete human-confirmed percentage "
                 "distributions over records with status 'confirmed' or 'corrected'. Reports: (1) dominant "

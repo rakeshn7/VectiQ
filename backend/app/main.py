@@ -1,7 +1,7 @@
 """FastAPI application entry point for Semantic Space Studio API."""
 
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +17,24 @@ from app.models.schemas import RootResponse
 from app.services.container import ServiceContainer
 
 logger = get_logger(__name__)
+
+
+MAX_REQUEST_BODY_BYTES = 1_048_576  # 1 MiB safety limit against oversized request DoS
+
+
+def _sanitize_error_input(value: Any) -> Any:
+    """Ensure validation error inputs serialize cleanly without memory leaks or binary crashes."""
+    if isinstance(value, bytes):
+        return f"<bytes len={len(value)}>"
+    if isinstance(value, str):
+        return value if len(value) <= 160 else f"{value[:160]}…(truncated)"
+    if isinstance(value, (int, float, bool)) or value is None:
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_error_input(v) for v in value[:10]]
+    if isinstance(value, dict):
+        return {str(k): _sanitize_error_input(v) for k, v in list(value.items())[:10]}
+    return str(value)[:160]
 
 
 def _register_exception_handlers(application: FastAPI) -> None:
@@ -51,7 +69,7 @@ def _register_exception_handlers(application: FastAPI) -> None:
                 {
                     "field": ".".join(loc) if loc else None,
                     "issue": err.get("msg", "Invalid input."),
-                    "value": err.get("input"),
+                    "value": _sanitize_error_input(err.get("input")),
                 }
             )
 
@@ -152,6 +170,29 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @application.middleware("http")
+    async def security_and_payload_guard(request: Request, call_next):
+        content_len_raw = request.headers.get("content-length")
+        if content_len_raw:
+            try:
+                content_len = int(content_len_raw)
+                if content_len > MAX_REQUEST_BODY_BYTES:
+                    return JSONResponse(
+                        status_code=413,
+                        content=build_error_payload(
+                            code="PAYLOAD_TOO_LARGE",
+                            message="Request body exceeds the 1 MiB limit.",
+                            status_code=413,
+                        ),
+                    )
+            except ValueError:
+                pass
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
 
     _register_exception_handlers(application)
 

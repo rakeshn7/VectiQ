@@ -7,12 +7,9 @@ import {
   GitCompareArrows,
   Home,
   LayoutDashboard,
-  RefreshCw,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useStudio } from '@/hooks/useStudio';
-import { API_BASE_URL } from '@/services';
 import { cn } from '@/utils/cn';
 
 export interface NavItem {
@@ -26,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/overview',
     label: 'Overview',
-    description: 'System status & concepts',
+    description: 'Model overview & concepts',
     icon: LayoutDashboard,
   },
   {
@@ -61,41 +58,21 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) => {
-  const { connectionStatus, isRefreshingStatus, refreshBackendStatus } = useStudio();
-
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onCloseMobile();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileOpen, onCloseMobile]);
-
-  const statusConfig = {
-    checking: {
-      dot: 'bg-brand-slate animate-pulse',
-      text: 'Checking API…',
-      badge: 'text-brand-slate border-slate-200 bg-slate-50',
-    },
-    connected: {
-      dot: 'bg-emerald-600',
-      text: 'Backend Connected',
-      badge: 'text-emerald-800 border-emerald-200 bg-emerald-50',
-    },
-    partial: {
-      dot: 'bg-amber-600',
-      text: 'Partial API (Init Mode)',
-      badge: 'text-amber-800 border-amber-200 bg-amber-50',
-    },
-    offline: {
-      dot: 'bg-rose-600',
-      text: 'Backend Offline',
-      badge: 'text-rose-800 border-rose-200 bg-rose-50',
-    },
-  }[connectionStatus];
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-background-surface border-r border-border">
@@ -124,9 +101,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="lg:hidden p-1.5 rounded-lg text-text-muted hover:text-brand-navy hover:bg-background-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40"
+          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-text-muted hover:text-brand-navy hover:bg-background-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
       </div>
 
@@ -170,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
                 onClick={onCloseMobile}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-150 group',
+                    'flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl border transition-all duration-150 group',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40',
                     isActive
                       ? 'bg-brand-navy text-white border-brand-navy shadow-editorial-sm'
@@ -208,36 +185,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
           })}
         </div>
       </nav>
-
-      {/* Backend Status Footer */}
-      <div className="p-4 border-t border-border-subtle bg-background/60">
-        <div className="rounded-xl border border-border bg-background-surface p-3 space-y-2 shadow-editorial-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono',
-                statusConfig.badge
-              )}
-            >
-              <span className={cn('w-1.5 h-1.5 rounded-full', statusConfig.dot)} />
-              {statusConfig.text}
-            </span>
-            <button
-              type="button"
-              onClick={() => void refreshBackendStatus()}
-              disabled={isRefreshingStatus}
-              title="Refresh backend connection"
-              aria-label="Refresh backend connection"
-              className="p-1.5 rounded-lg text-text-muted hover:text-brand-navy hover:bg-background-secondary disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40"
-            >
-              <RefreshCw className={cn('w-3.5 h-3.5', isRefreshingStatus && 'animate-spin')} />
-            </button>
-          </div>
-          <div className="text-[10px] font-mono text-text-muted truncate" title={API_BASE_URL}>
-            API: <span className="text-text-secondary">{API_BASE_URL}</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 

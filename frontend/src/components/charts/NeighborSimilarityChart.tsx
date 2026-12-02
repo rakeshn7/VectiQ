@@ -13,7 +13,7 @@ export interface NeighborSimilarityChartProps {
 export const NeighborSimilarityChart: React.FC<NeighborSimilarityChartProps> = ({
   originalNeighbors,
   steeredNeighbors,
-  heightClassName = 'h-[340px]',
+  heightClassName = 'h-[280px] sm:h-[340px]',
 }) => {
   const maxLen = Math.max(originalNeighbors.length, steeredNeighbors.length);
 

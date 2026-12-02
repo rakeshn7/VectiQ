@@ -30,6 +30,7 @@ export type GuideTabId = 'walkthrough' | 'glossary' | 'pathways';
 export interface GuideModalProps {
   open: boolean;
   initialTab?: GuideTabId;
+  defaultExpandGlossary?: boolean;
   onClose: () => void;
 }
 
@@ -75,16 +76,19 @@ const WALKTHROUGH_CARDS = [
 export const GuideModal: React.FC<GuideModalProps> = ({
   open,
   initialTab = 'walkthrough',
+  defaultExpandGlossary = false,
   onClose,
 }) => {
   const navigate = useNavigate();
-  const { experienceMode, setExperienceMode, startGuidedExperiment } = useStudio();
+  const { startGuidedExperiment } = useStudio();
 
   const [activeTab, setActiveTab] = useState<GuideTabId>(initialTab);
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [glossaryCategory, setGlossaryCategory] = useState<GlossaryCategoryId | 'all'>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [expandAllOverride, setExpandAllOverride] = useState<boolean | null>(null);
+  const [expandAllOverride, setExpandAllOverride] = useState<boolean | null>(
+    defaultExpandGlossary ? true : null
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,7 +118,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
   const isEntryExpanded = (id: string): boolean => {
     if (id in expandedIds) return expandedIds[id];
     if (expandAllOverride !== null) return expandAllOverride;
-    return experienceMode === 'research';
+    return false;
   };
 
   const toggleEntry = (id: string) => {
@@ -123,7 +127,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
   };
 
   const toggleExpandAll = () => {
-    const nextState = !(expandAllOverride ?? experienceMode === 'research');
+    const nextState = !(expandAllOverride ?? false);
     setExpandAllOverride(nextState);
     setExpandedIds({});
   };
@@ -187,56 +191,25 @@ export const GuideModal: React.FC<GuideModalProps> = ({
         className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-border bg-background-surface text-text-primary shadow-editorial-lg overflow-hidden"
       >
         {/* Modal Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-border bg-background-surface flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-background-surface flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg border border-border bg-background-secondary flex items-center justify-center text-brand-navy shrink-0">
               <BookOpen className="w-4 h-4 text-brand-teal" />
             </div>
             <h2
               id="vectiq-guide-title"
-              className="text-base sm:text-lg font-semibold text-brand-navy tracking-tight truncate"
+              className="text-sm sm:text-lg font-semibold text-brand-navy tracking-tight truncate"
             >
               VectiQ Orientation &amp; Research Glossary
             </h2>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <div
-              role="group"
-              aria-label="Guide explanation mode"
-              className="inline-flex rounded-lg border border-border bg-background-secondary p-0.5 text-[11px] font-medium"
-            >
-              <button
-                type="button"
-                onClick={() => setExperienceMode('simple')}
-                aria-pressed={experienceMode === 'simple'}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
-                  experienceMode === 'simple'
-                    ? 'bg-brand-navy text-white shadow-sm'
-                    : 'text-text-secondary hover:text-brand-navy'
-                }`}
-              >
-                Simple Mode
-              </button>
-              <button
-                type="button"
-                onClick={() => setExperienceMode('research')}
-                aria-pressed={experienceMode === 'research'}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
-                  experienceMode === 'research'
-                    ? 'bg-brand-teal text-white shadow-sm'
-                    : 'text-text-secondary hover:text-brand-navy'
-                }`}
-              >
-                Research Mode
-              </button>
-            </div>
-
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
               aria-label="Close guide"
-              className="p-1.5 rounded-lg border border-border bg-background-surface text-text-secondary hover:text-brand-navy hover:border-brand-slate/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-1.5 inline-flex items-center justify-center rounded-lg border border-border bg-background-surface text-text-secondary hover:text-brand-navy hover:border-brand-slate/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate/40"
             >
               <X className="w-4 h-4" />
             </button>
@@ -247,7 +220,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
         <div
           role="tablist"
           aria-label="Guide sections"
-          className="px-5 sm:px-6 border-b border-border bg-background-secondary/50 flex items-center gap-2 overflow-x-auto"
+          className="px-3 sm:px-6 border-b border-border bg-background-secondary/50 flex items-center gap-1 sm:gap-2 overflow-x-auto"
         >
           {tabs.map((tab, idx) => {
             const selected = activeTab === tab.id;
@@ -288,9 +261,6 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                   <div className="text-[11px] font-mono uppercase tracking-wider font-semibold text-brand-teal">
                     WHAT VECTIQ DOES (AND DOES NOT DO)
                   </div>
-                  <Badge variant={experienceMode === 'research' ? 'violet' : 'cyan'}>
-                    {experienceMode === 'research' ? 'Research View' : 'Simple View'}
-                  </Badge>
                 </div>
                 <p className="text-sm text-text-primary leading-relaxed">
                   VectiQ transforms sentences into 384-dimensional numeric vectors using{' '}
@@ -322,11 +292,9 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                       <p className="text-xs sm:text-[13px] text-text-secondary leading-relaxed">
                         {card.plain}
                       </p>
-                      {experienceMode === 'research' && (
-                        <div className="pt-2 border-t border-border-subtle text-[11px] font-mono text-brand-navy leading-relaxed">
-                          {card.researchDetail}
-                        </div>
-                      )}
+                      <div className="pt-2 border-t border-border-subtle text-[11px] font-mono text-brand-navy leading-relaxed">
+                        {card.researchDetail}
+                      </div>
                     </div>
                   );
                 })}
@@ -365,7 +333,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                       </Button>
                     )}
                     <Button variant="outline" size="sm" onClick={toggleExpandAll}>
-                      {(expandAllOverride ?? experienceMode === 'research')
+                      {(expandAllOverride ?? false)
                         ? 'Collapse Technical Details'
                         : 'Expand All Details'}
                     </Button>
@@ -405,12 +373,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                     Showing {filteredGlossary.length} of {GLOSSARY_ENTRIES.length} documented
                     parameters
                   </span>
-                  <span>
-                    Active view:{' '}
-                    {experienceMode === 'research'
-                      ? 'Research Mode (expanded technical definitions & formulas)'
-                      : 'Simple Mode (plain-English lead, expandable formulas)'}
-                  </span>
+                  <span>Plain-English overview with expandable technical definitions &amp; formulas</span>
                 </div>
               </div>
 
@@ -568,8 +531,8 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                     Learn how AI converts words into coordinates step by step.
                   </p>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    Keep Simple Mode enabled and click points in different colors to see how related
-                    sentences group together.
+                    Click points in different semantic colors to see how related sentences group
+                    together across 2D and 3D space.
                   </p>
                 </div>
                 <Button
@@ -620,8 +583,8 @@ export const GuideModal: React.FC<GuideModalProps> = ({
                     Audit monotonicity, cosine decay, and UMAP projection trustworthiness.
                   </p>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    Switch to Research Mode in the top bar to reveal technical formulas, exact
-                    angles, and metric limitations.
+                    Inspect technical formulas, exact angles, and metric limitations directly in the
+                    Parameter Glossary and Evaluation Dashboard.
                   </p>
                 </div>
                 <Button

@@ -10,6 +10,7 @@ import {
   Info,
   Layers,
   Play,
+  RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { ViewModeToggle } from '@/components/ViewModeToggle';
 import {
   ConceptProgressionChart,
   DisplacementDriftChart,
+  PlotlyChart,
   PreservationStabilityChart,
   SemanticSpacePlot,
   type SpaceViewMode,
@@ -217,6 +219,19 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
   const [validationError, setValidationError] = useState<string | undefined>();
   const [humanEvalSummary, setHumanEvalSummary] =
     useState<HumanEmotionEvaluationSummary | null>(initialHumanSummary);
+  const [humanEvalLoading, setHumanEvalLoading] = useState(false);
+
+  const refreshHumanEvalSummary = async () => {
+    setHumanEvalLoading(true);
+    try {
+      const updated = await fetchEmotionEvaluationSummary();
+      setHumanEvalSummary(updated);
+    } catch {
+      // Preserve existing snapshot if auxiliary refresh fails
+    } finally {
+      setHumanEvalLoading(false);
+    }
+  };
 
   useEffect(() => {
     void loadSemanticMap();
@@ -392,8 +407,8 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                 Steering Effectiveness Sweep Configuration
               </CardTitle>
               <CardDescription>
-                POST /api/v1/evaluate &bull; Tests a baseline sentence across controlled λ ∈ [-1.0,
-                +1.0] strengths in 384D space
+                Evaluates a baseline sentence across controlled λ ∈ [-1.0, +1.0] strengths in 384D
+                space
               </CardDescription>
             </div>
           </CardHeader>
@@ -485,7 +500,7 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
         <EmptyState
           icon={<BarChart3 className="w-5 h-5" />}
           title="No Evaluation Sweep Results Yet"
-          description="Configure a sentence and sweep resolution above, then run POST /api/v1/evaluate to inspect quantitative Goal 1, Goal 2, and Goal 3 metrics from the backend."
+          description="Configure a sentence and sweep resolution above, then run an evaluation to inspect quantitative Goal 1, Goal 2, and Goal 3 metrics."
         />
       ) : (
         <>
@@ -770,7 +785,7 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                     mode={viewMode}
                     semanticMap={semanticMap}
                     trajectorySteps={sortedSteps}
-                    heightClassName="h-[420px]"
+                    heightClassName="h-[320px] sm:h-[380px] lg:h-[420px]"
                     emptyTitle="No Trajectory Points Returned"
                     emptyDescription="No evaluation steps were returned by the backend."
                   />
@@ -795,10 +810,10 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                 {sortedSteps.length === 0 ? (
                   <EmptyState
                     title="No Step Rows Returned"
-                    description="POST /api/v1/evaluate returned zero strength steps."
+                    description="The evaluation sweep returned zero strength steps."
                   />
                 ) : (
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full min-w-[680px] text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-border text-text-muted font-mono">
                         <th className="py-2.5 pr-4">Strength (λ)</th>
@@ -973,20 +988,65 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                   Human-Confirmed Emotion Distribution Evaluation
                 </CardTitle>
                 <CardDescription>
-                  GET /api/v1/emotions/evaluation-summary &bull; Evaluates unmodified model
-                  predictions against confirmed/corrected human percentage distributions
+                  Evaluates unmodified model predictions against confirmed and corrected human
+                  percentage distributions
                 </CardDescription>
               </div>
-              <Badge variant="emerald">
-                {humanEvalSummary.confirmed_ground_truth_count} Confirmed Ground-Truth Records
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="cyan">
+                  {humanEvalSummary.confirmed_ground_truth_count} Confirmed Ground-Truth Records
+                </Badge>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={humanEvalLoading}
+                  onClick={() => void refreshHumanEvalSummary()}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                >
+                  Refresh
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {humanEvalSummary.confirmed_ground_truth_count === 0 ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-300 bg-amber-50/70 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-900"
+                >
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                  <div>
+                    <span className="font-semibold">
+                      Insufficient Confirmed Ground-Truth Samples (N = 0):
+                    </span>{' '}
+                    Confirm or correct at least one emotion record in the Semantic Explorer before
+                    interpreting evaluation percentages. Uncertain and unreviewed records are
+                    excluded.
+                  </div>
+                </div>
+              ) : humanEvalSummary.confirmed_ground_truth_count < 3 ? (
+                <div
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2 flex items-start gap-2 text-xs text-amber-900"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                  <div>
+                    <span className="font-semibold">
+                      Small Sample Caution (N = {humanEvalSummary.confirmed_ground_truth_count}):
+                    </span>{' '}
+                    Metrics are computed directly from saved ground-truth annotations, but treat
+                    rates as preliminary until at least 3 records are confirmed.
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                 <div className="rounded-xl border border-border bg-background p-3">
                   <div className="text-[11px] text-text-muted">Dominant Top-1 Agreement</div>
                   <div className="mt-1 text-lg font-mono font-bold text-brand-navy tabular-nums">
-                    {formatPercent(humanEvalSummary.dominant_top1_agreement, 1)}
+                    {humanEvalSummary.confirmed_ground_truth_count > 0
+                      ? formatPercent(humanEvalSummary.dominant_top1_agreement, 1)
+                      : '—'}
                   </div>
                   <div className="text-[10.5px] font-mono text-text-muted">
                     {humanEvalSummary.confirmed_ground_truth_count} evaluated
@@ -995,7 +1055,9 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                 <div className="rounded-xl border border-border bg-background p-3">
                   <div className="text-[11px] text-text-muted">Multi-Label Target Coverage</div>
                   <div className="mt-1 text-lg font-mono font-bold text-brand-teal tabular-nums">
-                    {formatPercent(humanEvalSummary.multilabel_target_coverage, 1)}
+                    {humanEvalSummary.confirmed_ground_truth_count > 0
+                      ? formatPercent(humanEvalSummary.multilabel_target_coverage, 1)
+                      : '—'}
                   </div>
                   <div className="text-[10.5px] font-mono text-text-muted">
                     {humanEvalSummary.mixed_distribution_count} mixed /{' '}
@@ -1005,10 +1067,24 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                 <div className="rounded-xl border border-border bg-background p-3">
                   <div className="text-[11px] text-text-muted">Mean Soft Distribution Overlap</div>
                   <div className="mt-1 text-lg font-mono font-bold text-brand-slate tabular-nums">
-                    {formatNumber(humanEvalSummary.mean_soft_distribution_overlap, 4)}
+                    {humanEvalSummary.confirmed_ground_truth_count > 0
+                      ? formatNumber(humanEvalSummary.mean_soft_distribution_overlap, 4)
+                      : '—'}
                   </div>
                   <div className="text-[10.5px] font-mono text-text-muted">
                     compositional target overlap
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border bg-background p-3">
+                  <div className="text-[11px] text-text-muted">Sentiment Ground-Truth Accuracy</div>
+                  <div className="mt-1 text-lg font-mono font-bold text-brand-navy tabular-nums">
+                    {(humanEvalSummary.sentiment_evaluated_count ?? 0) > 0 &&
+                    humanEvalSummary.sentiment_accuracy != null
+                      ? formatPercent(humanEvalSummary.sentiment_accuracy, 1)
+                      : '—'}
+                  </div>
+                  <div className="text-[10.5px] font-mono text-text-muted">
+                    {humanEvalSummary.sentiment_evaluated_count ?? 0} polarity-evaluated
                   </div>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
@@ -1023,6 +1099,47 @@ export const EvaluationDashboardPage: React.FC<EvaluationDashboardPageProps> = (
                   </div>
                 </div>
               </div>
+
+              {humanEvalSummary.records.length > 0 && (
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <div className="text-xs font-semibold text-brand-navy mb-2">
+                    Per-Record Compositional Soft Overlap (Unmodified Model vs. Human Distribution)
+                  </div>
+                  <PlotlyChart
+                    heightClassName="h-[230px]"
+                    plotKey={`human-eval-overlap-${humanEvalSummary.records.length}`}
+                    data={[
+                      {
+                        type: 'bar',
+                        x: humanEvalSummary.records.slice(0, 12).map((r, idx) =>
+                          r.input_text.length > 22
+                            ? `#${idx + 1}: ${r.input_text.slice(0, 20)}…`
+                            : `#${idx + 1}: ${r.input_text}`
+                        ),
+                        y: humanEvalSummary.records.slice(0, 12).map((r) => r.soft_overlap_score),
+                        marker: {
+                          color: humanEvalSummary.records
+                            .slice(0, 12)
+                            .map((r) => (r.model_top1_in_human_multilabel ? '#0F766E' : '#B45309')),
+                        },
+                        hovertemplate:
+                          '<b>%{x}</b><br>Soft Overlap: %{y:.3f}<extra></extra>',
+                      },
+                    ]}
+                    layout={{
+                      margin: { l: 44, r: 16, t: 12, b: 68 },
+                      yaxis: {
+                        title: { text: 'Soft Overlap [0–1]' },
+                        range: [0, 1.05],
+                      },
+                      xaxis: {
+                        tickangle: -20,
+                      },
+                      showlegend: false,
+                    }}
+                  />
+                </div>
+              )}
 
               <div className="rounded-xl border border-border-subtle bg-background/75 px-3.5 py-2.5 text-[11px] text-text-secondary space-y-1">
                 <div>

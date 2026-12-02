@@ -52,8 +52,6 @@ function makeLandingContext(overrides: Partial<StudioContextValue> = {}): Studio
     lastEvaluateRequest: null,
     lastEvaluateResult: null,
     setActiveEvaluateRun: () => {},
-    experienceMode: 'simple',
-    setExperienceMode: () => {},
     guidedExperiment: null,
     startGuidedExperiment: () => ({
       active: true,
@@ -83,13 +81,27 @@ export function runGuideAndGlossaryTests(): void {
     'Overview',
     'Workspaces',
     'Methodology',
-    'Simple',
-    'Research',
     'Guide',
-    'Model Online',
     'Open Studio',
   ]) {
     assert.ok(landingHtml.includes(navLabel), `Landing page missing nav item: ${navLabel}`);
+  }
+  for (const forbiddenDevLabel of [
+    'Backend Connected',
+    'Model Online',
+    'API Ready',
+    'API Offline',
+    'Checking API',
+    'Simple Mode',
+    'Research Mode',
+    'Reading mode selector',
+    'http://localhost',
+    'http://127.0.0.1',
+  ]) {
+    assert.ok(
+      !landingHtml.includes(forbiddenDevLabel),
+      `Landing page must not expose removed mode toggle or dev status UI: ${forbiddenDevLabel}`
+    );
   }
   assert.ok(landingHtml.includes('Who It'));
 
@@ -138,32 +150,36 @@ export function runGuideAndGlossaryTests(): void {
   assert.equal(searchRes.length, 1);
   assert.equal(searchRes[0].id, 'eval-distortion');
 
-  const glossarySimpleHtml = renderToStaticMarkup(
+  const glossaryCollapsedHtml = renderToStaticMarkup(
     <MemoryRouter>
-      <StudioContext.Provider value={makeLandingContext({ experienceMode: 'simple' })}>
+      <StudioContext.Provider value={makeLandingContext()}>
         <GuideModal open initialTab="glossary" onClose={() => {}} />
       </StudioContext.Provider>
     </MemoryRouter>
   );
-  assert.ok(glossarySimpleHtml.includes('Not currently implemented'));
-  assert.ok(glossarySimpleHtml.includes('Simple Mode'));
+  assert.ok(glossaryCollapsedHtml.includes('Not currently implemented'));
+  assert.ok(!glossaryCollapsedHtml.includes('Simple Mode'));
+  assert.ok(!glossaryCollapsedHtml.includes('Research Mode'));
   assert.ok(
-    glossarySimpleHtml.includes(
+    glossaryCollapsedHtml.includes(
       `Showing ${GLOSSARY_ENTRIES.length} of ${GLOSSARY_ENTRIES.length} documented parameters`
     )
   );
 
-  const glossaryResearchHtml = renderToStaticMarkup(
+  const glossaryExpandedHtml = renderToStaticMarkup(
     <MemoryRouter>
-      <StudioContext.Provider value={makeLandingContext({ experienceMode: 'research' })}>
-        <GuideModal open initialTab="glossary" onClose={() => {}} />
+      <StudioContext.Provider value={makeLandingContext()}>
+        <GuideModal open initialTab="glossary" defaultExpandGlossary onClose={() => {}} />
       </StudioContext.Provider>
     </MemoryRouter>
   );
-  assert.ok(glossaryResearchHtml.includes('Technical explanation:'));
-  assert.ok(glossaryResearchHtml.includes('Formula / Example:'));
-  assert.ok(glossaryResearchHtml.includes('Copy formula'));
-  assert.ok(glossaryResearchHtml.includes('n_components=3') || glossaryResearchHtml.includes('n_components = 3'));
+  assert.ok(glossaryExpandedHtml.includes('Technical explanation:'));
+  assert.ok(glossaryExpandedHtml.includes('Formula / Example:'));
+  assert.ok(glossaryExpandedHtml.includes('Copy formula'));
+  assert.ok(
+    glossaryExpandedHtml.includes('n_components=3') ||
+      glossaryExpandedHtml.includes('n_components = 3')
+  );
 
   // 5. Role Pathways tab: all 4 roles and real navigation actions
   const pathwaysHtml = renderToStaticMarkup(

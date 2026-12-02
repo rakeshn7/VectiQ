@@ -15,6 +15,7 @@ import {
   formatEmotionDisplay,
   sentimentVariant,
 } from '@/components/EmotionAnalysisPanel';
+import { EmotionTransformPanel } from '@/components/EmotionTransformPanel';
 import { NeighborList } from '@/components/NeighborList';
 import { ViewModeToggle } from '@/components/ViewModeToggle';
 import { SemanticSpacePlot, type SpaceViewMode } from '@/components/charts';
@@ -388,10 +389,9 @@ export const VectorSteeringPage: React.FC = () => {
       {configError && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>
-            <strong className="font-semibold">Contract Parameter Mode:</strong>{' '}
-            <code className="font-mono">GET /api/v1/config</code> is currently unavailable (
-            {configError.code}). Form controls use schema defaults from{' '}
-            <code className="font-mono">contracts/api-contract.md</code>.
+            <strong className="font-semibold">Default Parameter Mode:</strong>{' '}
+            Unable to retrieve live steering configuration; workspace controls use default bounds
+            while preserving your text.
           </span>
         </div>
       )}
@@ -413,19 +413,21 @@ export const VectorSteeringPage: React.FC = () => {
       </Reveal>
 
       <Reveal delayMs={40}>
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          {/* Left Control Workbench */}
-          <Card className="xl:col-span-5">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* Left Control Workbench: Operation A (Embedding Steering) + Operation B (Emotion Sentence Rewrite) */}
+          <div className="xl:col-span-5 space-y-6">
+          <Card>
             <CardHeader>
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-brand-teal" />
-                  Steering Controls
+                  Operation A &bull; 384D Vector Steering
                 </CardTitle>
                 <CardDescription>
-                  POST /api/v1/steer &bull; 384D concept manipulation
+                  Steers the 384D vector representation along a concept axis without rewriting text
                 </CardDescription>
               </div>
+              <Badge variant="cyan">Embedding Space</Badge>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -564,12 +566,15 @@ export const VectorSteeringPage: React.FC = () => {
             </CardContent>
           </Card>
 
+          <EmotionTransformPanel text={text} />
+          </div>
+
           {/* Right Visualization & Primary Metrics */}
           <div className="xl:col-span-7 space-y-6">
             {loading ? (
               <LoadingState
-                title="Computing Vector Steering on Backend…"
-                description="Running all-MiniLM-L6-v2 inference, 384D steering, and UMAP transform."
+                title="Applying Vector Steering…"
+                description="Computing 384D concept steering, semantic similarity, and UMAP projection."
               />
             ) : apiError ? (
               <ErrorAlert error={apiError} onRetry={() => void executeSteering()} />
@@ -577,7 +582,7 @@ export const VectorSteeringPage: React.FC = () => {
               <EmptyState
                 icon={<SlidersHorizontal className="w-5 h-5" />}
                 title="No Steering Results Yet"
-                description="Enter a sentence, select a semantic concept, set steering strength λ ∈ [-1.0, +1.0], and click Apply Steering to observe backend results."
+                description="Enter a sentence, select a semantic concept, set steering strength λ ∈ [-1.0, +1.0], and click Apply Steering to observe embedding shifts."
               />
             ) : (
               <>
@@ -701,13 +706,13 @@ export const VectorSteeringPage: React.FC = () => {
                       }}
                       originalNeighbors={lastSteerResult.original.nearest_neighbors}
                       steeredNeighbors={lastSteerResult.steered.nearest_neighbors}
-                      heightClassName="h-[420px]"
+                      heightClassName="h-[320px] sm:h-[380px] lg:h-[420px]"
                     />
                   </CardContent>
                 </Card>
 
                 {/* Key Backend Metrics Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3">
                   <Card>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between text-[11px] text-text-muted">

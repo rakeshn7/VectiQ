@@ -535,7 +535,108 @@ export interface HumanEmotionEvaluationSummary {
   dominant_top1_agreement?: number | null;
   multilabel_target_coverage?: number | null;
   mean_soft_distribution_overlap?: number | null;
+  sentiment_evaluated_count?: number;
+  sentiment_accuracy?: number | null;
   methodology: string;
   limitations: string;
   records: HumanEmotionEvaluationRecord[];
+}
+
+export type TargetTransformEmotion =
+  | 'excited'
+  | 'joy'
+  | 'sadness'
+  | 'anger'
+  | 'fear'
+  | 'surprise'
+  | 'disgust'
+  | 'love'
+  | 'neutral';
+
+export type TransformVerificationStatus = 'verified' | 'flagged' | 'rejected';
+
+export interface EmotionTransformRequest {
+  text: string;
+  target_emotion: TargetTransformEmotion;
+  min_semantic_similarity?: number;
+}
+
+export interface EmotionTransformPreservation {
+  semantic_similarity_384d: number;
+  negation_preserved: boolean;
+  entity_retention: number;
+  content_word_retention: number;
+  unsupported_entities_added: string[];
+  meaning_preserved: boolean;
+  warnings: string[];
+}
+
+export interface EmotionTransformResponse {
+  original_text: string;
+  transformed_text: string;
+  target_emotion: TargetTransformEmotion;
+  verification_status: TransformVerificationStatus;
+  is_uncertain: boolean;
+  uncertainty_reason?: string | null;
+  target_emotion_achieved: boolean;
+  target_emotion_score: number;
+  engine_mode: string;
+  external_llm_configured: boolean;
+  original_sentiment: SentimentPrediction;
+  original_emotion: EmotionPrediction;
+  transformed_sentiment: SentimentPrediction;
+  transformed_emotion: EmotionPrediction;
+  original_coordinates: Coordinate3D;
+  transformed_coordinates: Coordinate3D;
+  preservation: EmotionTransformPreservation;
+  candidates_evaluated: number;
+}
+
+export interface SentenceCompareRequest {
+  texts: string[];
+  top_k_neighbors?: number;
+  include_embeddings?: boolean;
+}
+
+export interface ComparedSentenceSummary {
+  index: number;
+  text: string;
+  coordinates: Coordinate3D;
+  embedding_norm: number;
+  concept_scores: Record<ConceptId, number>;
+  sentiment_label: string;
+  sentiment_confidence: number;
+  sentiment_is_uncertain: boolean;
+  emotion_label: string;
+  emotion_raw_label: string;
+  emotion_confidence: number;
+  emotion_is_uncertain: boolean;
+  nearest_neighbors: NearestNeighborItem[];
+  embedding: number[] | null;
+}
+
+export type SimilarityRelationshipLabel =
+  | 'identical'
+  | 'highly_similar'
+  | 'moderately_related'
+  | 'loosely_related'
+  | 'unrelated_or_divergent';
+
+export interface PairwiseComparisonDetail {
+  index_a: number;
+  index_b: number;
+  cosine_similarity: number;
+  cosine_distance: number;
+  euclidean_distance_384d: number;
+  angle_degrees: number;
+  umap_distance_3d: number;
+  relationship_label: SimilarityRelationshipLabel;
+  shared_neighbor_ids: string[];
+  shared_neighbor_count: number;
+}
+
+export interface SentenceCompareResponse {
+  items: ComparedSentenceSummary[];
+  pairwise: PairwiseComparisonDetail[];
+  cosine_matrix: number[][];
 }

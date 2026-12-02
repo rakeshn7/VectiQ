@@ -13,7 +13,7 @@ export const Card: React.FC<CardProps> = ({
 }) => (
   <div
     className={cn(
-      'rounded-2xl border border-border bg-background-surface shadow-editorial-sm',
+      'min-w-0 rounded-2xl border border-border bg-background-surface shadow-editorial-sm',
       interactive &&
         'transition-all duration-200 hover:border-brand-slate/45 hover:shadow-editorial-md hover:-translate-y-0.5',
       className
@@ -31,7 +31,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-4 border-b border-border-subtle',
+      'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-border-subtle min-w-0',
       className
     )}
     {...props}
@@ -65,7 +65,7 @@ export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={cn('p-5', className)} {...props}>
+  <div className={cn('p-4 sm:p-5 min-w-0', className)} {...props}>
     {children}
   </div>
 );

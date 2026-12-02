@@ -541,10 +541,9 @@ export const SemanticExplorerPage: React.FC = () => {
           <div className="space-y-1 leading-relaxed">
             <p>
               <strong className="text-brand-navy font-semibold">How to read this map:</strong> Each
-              point shows a reference sentence from the {semanticMap?.total_points ?? 'loaded'}
-              -sentence backend corpus projected via UMAP into 2D or 3D. Colors indicate reference
-              topic labels from <code className="font-mono">corpus.csv</code> rather than
-              statistically validated cluster boundaries.
+              point shows a sentence from the curated {semanticMap?.total_points ?? 'loaded'}
+              -sentence reference corpus projected via UMAP into 2D or 3D. Colors indicate
+              reference topic categories rather than statistically validated cluster boundaries.
             </p>
             <p className="text-text-muted">
               Projected distances are nonlinear local-neighborhood approximations of 384D geometry
@@ -568,8 +567,8 @@ export const SemanticExplorerPage: React.FC = () => {
                   Project Custom Text into Semantic Space
                 </CardTitle>
                 <CardDescription>
-                  Encodes your sentence via POST /api/v1/steer (λ = 0.0 neutral baseline) to
-                  locate its UMAP coordinates, 384D embedding, and nearest neighbors
+                  Projects your sentence onto the unsteered 384D semantic baseline (λ = 0.0) to
+                  inspect UMAP coordinates and nearest reference sentences
                 </CardDescription>
               </div>
             </CardHeader>
@@ -688,7 +687,7 @@ export const SemanticExplorerPage: React.FC = () => {
                         </Badge>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                      <div className="grid grid-cols-1 min-[340px]:grid-cols-3 gap-2 text-center text-[11px]">
                         {(['positive', 'neutral', 'negative'] as const).map((lbl) => (
                           <div key={lbl} className="rounded-lg border border-border-subtle bg-background-surface py-1.5">
                             <span className="capitalize text-text-muted block">{lbl}</span>
@@ -791,7 +790,7 @@ export const SemanticExplorerPage: React.FC = () => {
             <CardHeader>
               <div>
                 <CardTitle>Dataset Corpus Filter</CardTitle>
-                <CardDescription>Filter nodes from GET /api/v1/semantic-map</CardDescription>
+                <CardDescription>Filter corpus points by topic, emotion, or sentiment</CardDescription>
               </div>
               <Button
                 variant="outline"
@@ -800,7 +799,7 @@ export const SemanticExplorerPage: React.FC = () => {
                 onClick={() => void handleReloadOriginalDataset()}
                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
               >
-                Reload
+                Reset
               </Button>
             </CardHeader>
             <CardContent>
@@ -897,7 +896,7 @@ export const SemanticExplorerPage: React.FC = () => {
                     </div>
                     {filterLoading ? (
                       <div className="text-[11px] text-brand-teal font-medium">
-                        Filtering corpus via GET /api/v1/semantic-map…
+                        Updating semantic map filters…
                       </div>
                     ) : hasPendingFilterChanges ? (
                       <div className="text-[11px] text-amber-700 font-medium">
@@ -957,7 +956,7 @@ export const SemanticExplorerPage: React.FC = () => {
               {semanticMapLoading && !semanticMap ? (
                 <LoadingState
                   title="Loading Semantic Map…"
-                  description="Fetching pre-computed UMAP corpus projection from GET /api/v1/semantic-map."
+                  description="Preparing pre-computed 2D/3D UMAP corpus coordinates."
                 />
               ) : semanticMapError && !semanticMap && !projectedTextResult ? (
                 <ErrorAlert
@@ -969,7 +968,7 @@ export const SemanticExplorerPage: React.FC = () => {
                 <EmptyState
                   icon={<Compass className="w-5 h-5" />}
                   title="No Semantic Space Data Available"
-                  description="No dataset points were returned by the backend. Try reloading or project a custom sentence above."
+                  description="No dataset points were returned. Try reloading or project a custom sentence above."
                 />
               ) : (
                 <div className="relative">
@@ -981,7 +980,7 @@ export const SemanticExplorerPage: React.FC = () => {
                     >
                       <LoadingState
                         title="Filtering Dataset Corpus…"
-                        description="Executing selected filters against GET /api/v1/semantic-map."
+                        description="Updating visible semantic map points for the selected filters."
                       />
                     </div>
                   )}
@@ -1016,7 +1015,7 @@ export const SemanticExplorerPage: React.FC = () => {
                         ? selectedPointNeighbors?.original.nearest_neighbors
                         : projectedTextResult?.original.nearest_neighbors
                     }
-                    heightClassName="h-[500px]"
+                    heightClassName="h-[340px] sm:h-[440px] lg:h-[500px]"
                     emptyTitle="No Matching Points in Filter"
                     emptyDescription="No dataset sentences match your applied filters. Click Clear Filters or project a custom sentence."
                   />
@@ -1032,7 +1031,7 @@ export const SemanticExplorerPage: React.FC = () => {
               <CardHeader>
                 <div>
                   <CardTitle>Point Inspector</CardTitle>
-                  <CardDescription>Backend coordinates, concept scores &amp; embedding</CardDescription>
+                  <CardDescription>Semantic coordinates, concept scores &amp; embedding slice</CardDescription>
                 </div>
                 {selectedPoint && (
                   <Button

@@ -32,10 +32,10 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
   const heading =
     title ||
     (parsed.isNotImplemented
-      ? 'Backend Endpoint Not Yet Implemented'
+      ? 'Service Temporarily Unavailable'
       : parsed.isNetworkError
-      ? 'Backend Service Unreachable'
-      : 'Request Error');
+      ? 'Unable to Connect'
+      : 'Could Not Complete Request');
 
   return (
     <div
@@ -50,14 +50,11 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="font-semibold text-rose-950">{heading}</h4>
-            <span className="px-2 py-0.5 rounded-md bg-rose-100 border border-rose-200 text-[10px] font-mono text-rose-800">
-              {parsed.status ? `HTTP ${parsed.status} • ${parsed.code}` : parsed.code}
-            </span>
           </div>
           <p className="mt-1 text-xs text-rose-800 leading-relaxed">{parsed.message}</p>
 
           {parsed.details.length > 0 && (
-            <ul className="mt-2.5 space-y-1 border-t border-rose-200 pt-2 text-xs font-mono text-rose-800">
+            <ul className="mt-2.5 space-y-1 border-t border-rose-200 pt-2 text-xs text-rose-800">
               {parsed.details.map((detail, idx) => (
                 <li key={idx}>
                   {detail.field ? <span className="font-semibold text-rose-950">{detail.field}: </span> : null}
@@ -76,7 +73,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                 className="border-rose-300 bg-white text-rose-800 hover:bg-rose-100 hover:text-rose-950"
               >
-                Retry Request
+                Retry
               </Button>
             </div>
           )}

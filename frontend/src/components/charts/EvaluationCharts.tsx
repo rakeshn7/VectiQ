@@ -23,7 +23,7 @@ export const ConceptProgressionChart: React.FC<EvaluationChartsProps> = ({
       <EmptyState
         title="No Evaluation Steps Returned"
         description="Backend returned an empty step list for this evaluation."
-        className="h-[340px]"
+        className="h-[280px] sm:h-[340px]"
       />
     );
   }
@@ -71,7 +71,7 @@ export const ConceptProgressionChart: React.FC<EvaluationChartsProps> = ({
     },
   };
 
-  return <PlotlyChart data={data} layout={layout} heightClassName="h-[340px]" />;
+  return <PlotlyChart data={data} layout={layout} heightClassName="h-[280px] sm:h-[340px]" />;
 };
 
 export const PreservationStabilityChart: React.FC<{ steps: EvaluationStep[] }> = ({ steps }) => {
@@ -85,7 +85,7 @@ export const PreservationStabilityChart: React.FC<{ steps: EvaluationStep[] }> =
       <EmptyState
         title="No Evaluation Steps Returned"
         description="Backend returned an empty step list for this evaluation."
-        className="h-[340px]"
+        className="h-[280px] sm:h-[340px]"
       />
     );
   }
@@ -137,7 +137,7 @@ export const PreservationStabilityChart: React.FC<{ steps: EvaluationStep[] }> =
     },
   };
 
-  return <PlotlyChart data={data} layout={layout} heightClassName="h-[340px]" />;
+  return <PlotlyChart data={data} layout={layout} heightClassName="h-[280px] sm:h-[340px]" />;
 };
 
 export const DisplacementDriftChart: React.FC<{ steps: EvaluationStep[] }> = ({ steps }) => {
@@ -156,7 +156,7 @@ export const DisplacementDriftChart: React.FC<{ steps: EvaluationStep[] }> = ({ 
       <EmptyState
         title="No Evaluation Steps Returned"
         description="Backend returned an empty step list for this evaluation."
-        className="h-[340px]"
+        className="h-[280px] sm:h-[340px]"
       />
     );
   }
@@ -242,5 +242,5 @@ export const DisplacementDriftChart: React.FC<{ steps: EvaluationStep[] }> = ({ 
       : {}),
   };
 
-  return <PlotlyChart data={data} layout={layout} heightClassName="h-[340px]" />;
+  return <PlotlyChart data={data} layout={layout} heightClassName="h-[280px] sm:h-[340px]" />;
 };

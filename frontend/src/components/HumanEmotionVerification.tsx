@@ -400,9 +400,9 @@ export const HumanVerificationEditor: React.FC<HumanVerificationEditorProps> = (
             return (
               <div
                 key={row.rowKey}
-                className="grid grid-cols-[minmax(0,1fr)_88px_auto] gap-2 items-center"
+                className="grid grid-cols-[minmax(0,1fr)_auto] min-[400px]:grid-cols-[minmax(0,1fr)_88px_auto] gap-2 items-center"
               >
-                <div className="relative flex items-center gap-1.5 min-w-0">
+                <div className="relative flex items-center gap-1.5 min-w-0 col-span-2 min-[400px]:col-span-1">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: emoColor }}
@@ -413,7 +413,7 @@ export const HumanVerificationEditor: React.FC<HumanVerificationEditorProps> = (
                     onChange={(e) =>
                       handleEmotionChange(row.rowKey, e.target.value as EmotionCategory)
                     }
-                    className="w-full rounded-lg border border-border bg-background-surface px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand-slate focus:ring-2 focus:ring-brand-slate/20"
+                    className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-border bg-background-surface px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-brand-slate focus:ring-2 focus:ring-brand-slate/20"
                   >
                     {CONFIRMED_EMOTION_OPTIONS.map((opt) => (
                       <option
@@ -436,7 +436,7 @@ export const HumanVerificationEditor: React.FC<HumanVerificationEditorProps> = (
                     value={row.percentageText}
                     onChange={(e) => handlePercentageChange(row.rowKey, e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-lg border border-border bg-background-surface pl-2.5 pr-6 py-1.5 text-xs font-mono text-right text-text-primary focus:outline-none focus:border-brand-slate focus:ring-2 focus:ring-brand-slate/20"
+                    className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-border bg-background-surface pl-2.5 pr-6 py-1.5 text-xs font-mono text-right text-text-primary focus:outline-none focus:border-brand-slate focus:ring-2 focus:ring-brand-slate/20"
                   />
                   <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-text-muted">
                     %
@@ -448,9 +448,9 @@ export const HumanVerificationEditor: React.FC<HumanVerificationEditorProps> = (
                   aria-label={`Remove ${formatEmotionDisplay(row.emotion)}`}
                   title="Remove emotion"
                   onClick={() => handleRemoveRow(row.rowKey)}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border bg-background-surface text-text-muted hover:text-rose-700 hover:border-rose-300 transition-colors"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg border border-border bg-background-surface text-text-muted hover:text-rose-700 hover:border-rose-300 transition-colors"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               </div>
             );

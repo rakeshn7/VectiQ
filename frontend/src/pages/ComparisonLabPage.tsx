@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { NeighborList } from '@/components/NeighborList';
+import { MultiSentenceComparePanel } from '@/components/MultiSentenceComparePanel';
 import { ViewModeToggle } from '@/components/ViewModeToggle';
 import {
   NeighborSimilarityChart,
@@ -176,6 +177,7 @@ export const ComparisonLabPage: React.FC = () => {
   const [topK, setTopK] = useState<number>(
     lastSteerRequest?.top_k_neighbors === 10 ? 10 : 5
   );
+  const [compareMode, setCompareMode] = useState<'steer_ab' | 'multi_sentence'>('steer_ab');
   const [viewMode, setViewMode] = useState<SpaceViewMode>('2d');
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState<ParsedApiError | null>(null);
@@ -276,21 +278,75 @@ export const ComparisonLabPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Plain-English Guide Banner */}
+      {/* Comparison Workbench Mode Switcher */}
       <Reveal>
-        <div className="rounded-2xl border border-border bg-background-surface px-5 py-3.5 flex items-start gap-3 text-xs text-text-secondary shadow-editorial-sm">
-          <Info className="w-4 h-4 text-brand-slate shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong className="text-brand-navy font-semibold">
-              Controlled baseline comparison:
-            </strong>{' '}
-            Compare the unsteered control (<code className="font-mono">λ = 0.0</code>, identical to
-            the raw pretrained embedding) directly against a steered representation in 384D space.
-            Verify whether retrieved nearest neighbors shift toward the target concept while holding
-            semantic preservation high.
-          </p>
-        </div>
+        <Card>
+          <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                Comparison Mode
+              </div>
+              <p className="text-xs text-text-secondary">
+                Compare an unmodified baseline against its steered 384D embedding, or compare 2&ndash;6 independent sentences side by side.
+              </p>
+            </div>
+            <div
+              className="flex flex-wrap rounded-xl border border-border bg-background p-1 gap-1 self-start lg:self-auto w-full sm:w-auto"
+              role="tablist"
+              aria-label="Comparison workspace mode"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={compareMode === 'steer_ab'}
+                onClick={() => setCompareMode('steer_ab')}
+                className={`min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  compareMode === 'steer_ab'
+                    ? 'bg-brand-navy text-white shadow-sm'
+                    : 'text-text-secondary hover:text-brand-navy'
+                }`}
+              >
+                Original vs. Steered (&lambda;=0 vs. &lambda;&prime;)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={compareMode === 'multi_sentence'}
+                onClick={() => setCompareMode('multi_sentence')}
+                className={`min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  compareMode === 'multi_sentence'
+                    ? 'bg-brand-navy text-white shadow-sm'
+                    : 'text-text-secondary hover:text-brand-navy'
+                }`}
+              >
+                Multi-Sentence 384D Compare
+              </button>
+            </div>
+          </CardContent>
+        </Card>
       </Reveal>
+
+      {compareMode === 'multi_sentence' ? (
+        <Reveal delayMs={25}>
+          <MultiSentenceComparePanel semanticMap={semanticMap} />
+        </Reveal>
+      ) : (
+        <>
+          {/* Plain-English Guide Banner */}
+          <Reveal>
+            <div className="rounded-2xl border border-border bg-background-surface px-5 py-3.5 flex items-start gap-3 text-xs text-text-secondary shadow-editorial-sm">
+              <Info className="w-4 h-4 text-brand-slate shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong className="text-brand-navy font-semibold">
+                  Controlled baseline comparison:
+                </strong>{' '}
+                Compare the unsteered control (<code className="font-mono">λ = 0.0</code>, identical to
+                the raw pretrained embedding) directly against a steered representation in 384D space.
+                Verify whether retrieved nearest neighbors shift toward the target concept while holding
+                semantic preservation high.
+              </p>
+            </div>
+          </Reveal>
 
       {/* Run New Comparison Bar */}
       <Reveal delayMs={40}>
@@ -302,8 +358,7 @@ export const ComparisonLabPage: React.FC = () => {
                 Run or Select Comparison Experiment
               </CardTitle>
               <CardDescription>
-                Execute POST /api/v1/steer to compare original and steered semantic representations
-                side by side
+                Compare original and steered semantic representations side by side
               </CardDescription>
             </div>
             {steerHistory.length > 1 && (
@@ -421,7 +476,7 @@ export const ComparisonLabPage: React.FC = () => {
         <>
           {/* Movement & Similarity Summary Strip */}
           <Reveal delayMs={60}>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-5 gap-3">
               <Card>
                 <CardContent className="p-4">
                   <div className="text-[11px] text-text-muted">Semantic Preservation</div>
@@ -532,7 +587,7 @@ export const ComparisonLabPage: React.FC = () => {
                     <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="mt-3 pt-3 border-t border-border-subtle space-y-3">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[11px]">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[11px]">
                       <div>
                         <span className="text-text-muted block">384D Euclid Dist</span>
                         <span className="text-brand-navy font-semibold">
@@ -629,7 +684,7 @@ export const ComparisonLabPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 text-xs">
                     <div className="rounded-xl border border-border bg-background/60 p-3">
                       <div className="text-text-muted">UMAP Coordinates</div>
                       <div className="font-mono font-medium text-brand-navy mt-1">
@@ -710,7 +765,7 @@ export const ComparisonLabPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 text-xs">
                     <div className="rounded-xl border border-border bg-background/60 p-3">
                       <div className="text-text-muted">UMAP Coordinates</div>
                       <div className="font-mono font-medium text-brand-navy mt-1">
@@ -786,7 +841,7 @@ export const ComparisonLabPage: React.FC = () => {
                     }}
                     originalNeighbors={lastSteerResult.original.nearest_neighbors}
                     steeredNeighbors={lastSteerResult.steered.nearest_neighbors}
-                    heightClassName="h-[360px]"
+                    heightClassName="h-[300px] sm:h-[340px] lg:h-[360px]"
                   />
                 </CardContent>
               </Card>
@@ -804,7 +859,7 @@ export const ComparisonLabPage: React.FC = () => {
                   <NeighborSimilarityChart
                     originalNeighbors={lastSteerResult.original.nearest_neighbors}
                     steeredNeighbors={lastSteerResult.steered.nearest_neighbors}
-                    heightClassName="h-[360px]"
+                    heightClassName="h-[300px] sm:h-[340px] lg:h-[360px]"
                   />
                 </CardContent>
               </Card>
@@ -842,6 +897,8 @@ export const ComparisonLabPage: React.FC = () => {
               </div>
             </div>
           </Reveal>
+        </>
+      )}
         </>
       )}
     </div>

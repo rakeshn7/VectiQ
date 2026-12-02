@@ -113,8 +113,6 @@ function makeEmptyStudioContext(): StudioContextValue {
     lastEvaluateRequest: null,
     lastEvaluateResult: null,
     setActiveEvaluateRun: () => {},
-    experienceMode: 'simple',
-    setExperienceMode: () => {},
     guidedExperiment: null,
     startGuidedExperiment: () => ({
       active: true,
