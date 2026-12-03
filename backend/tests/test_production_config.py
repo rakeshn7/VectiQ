@@ -200,3 +200,39 @@ def test_low_memory_mode_unloads_affect_backends_sequentially(
     assert sent_backend.is_loaded is False
     assert emo_backend.is_loaded is False
 
+
+def test_backend_railway_dockerfile_and_env_example() -> None:
+    """Validate backend Railway config, Dockerfile, .dockerignore, and safe .env.example."""
+    import json
+
+    backend_dir = Path(__file__).resolve().parent.parent
+
+    railway_cfg = json.loads((backend_dir / "railway.json").read_text(encoding="utf-8"))
+    assert railway_cfg["build"]["builder"] == "DOCKERFILE"
+    assert railway_cfg["deploy"]["healthcheckPath"] == "/api/v1/health"
+    assert "0.0.0.0" in railway_cfg["deploy"]["startCommand"]
+    assert "${PORT:-8000}" in railway_cfg["deploy"]["startCommand"]
+
+    dockerfile = (backend_dir / "Dockerfile").read_text(encoding="utf-8")
+    assert "ENVIRONMENT=production" in dockerfile
+    assert "HF_HOME=/tmp/huggingface" in dockerfile
+    assert "0.0.0.0" in dockerfile
+    assert "${PORT:-8000}" in dockerfile
+
+    dockerignore = (backend_dir / ".dockerignore").read_text(encoding="utf-8")
+    assert ".env" in dockerignore
+    assert "artifacts/*" in dockerignore
+
+    env_example = (backend_dir / ".env.example").read_text(encoding="utf-8")
+    for required_var in (
+        "ENVIRONMENT=",
+        "FRONTEND_URL=",
+        "CORS_ORIGINS=",
+        "ARTIFACTS_DIR=",
+        "EMOTION_REVIEWS_DB_PATH=",
+        "HF_HOME=",
+        "LOW_MEMORY_MODE=",
+    ):
+        assert required_var in env_example
+
+
